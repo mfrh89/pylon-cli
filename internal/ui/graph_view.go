@@ -55,11 +55,6 @@ func (m graphModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.showCancelled = !m.showCancelled
 			m.cursor = 0
 			m.visibleNodes = nil
-		case "a":
-			m.showDone = !m.showDone
-			m.showCancelled = m.showDone
-			m.cursor = 0
-			m.visibleNodes = nil
 		case "up", "k":
 			if m.cursor > 0 {
 				m.cursor--
@@ -186,9 +181,9 @@ func (m graphModel) View() string {
 
 	var status []string
 	if m.showDone {
-		status = append(status, helpStyle.Render("a: hide all"))
+		status = append(status, helpStyle.Render("d: hide done"))
 	} else {
-		status = append(status, helpStyle.Render("a: show all"))
+		status = append(status, helpStyle.Render("d: show done"))
 	}
 	footer := helpStyle.Render("j/k select - e open - ") + strings.Join(status, " - ") + helpStyle.Render(" - q quit")
 
