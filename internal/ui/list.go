@@ -169,7 +169,8 @@ func (m listModel) View() string {
 			cursor = "> "
 		}
 
-		idCol := util.PadVisible(item.ID, 14)
+		idCol := util.TruncateVisible(item.ID, 14)
+		idCol = util.PadVisible(idCol, 14)
 		statusCol := util.PadVisible(StatusColor(item.Status).Render(item.Status), 14)
 		title := item.Title
 

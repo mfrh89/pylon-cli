@@ -9,10 +9,9 @@ build:
 run:
 	go run ./cmd/pylon/ $(ARGS)
 
-install: build
+install:
 	@mkdir -p $(INSTALL_DIR)
-	@cp $(BIN_NAME) $(INSTALL_DIR)/$(BIN_NAME)
-	@xattr -c $(INSTALL_DIR)/$(BIN_NAME) 2>/dev/null || true
+	@cd /tmp && cp -r $(CURDIR) /tmp/pylon-build && cd /tmp/pylon-build && go build -o $(INSTALL_DIR)/$(BIN_NAME) ./cmd/pylon/ && rm -rf /tmp/pylon-build
 	@echo "Installed $(BIN_NAME) to $(INSTALL_DIR)/$(BIN_NAME)"
 
 install-bin:
