@@ -59,8 +59,6 @@ func (m graphModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.cursor = 0
 					m.visibleNodes = nil
 				}
-			case "enter":
-				m.filterMode = false
 			default:
 				if len(msg.String()) == 1 {
 					m.filterText += msg.String()
@@ -202,6 +200,12 @@ func collectNodes(g *model.GraphModel, adjacency map[string][]model.GraphEdge, n
 }
 
 func (m graphModel) View() string {
+	var sb strings.Builder
+
+	if m.filterMode {
+		sb.WriteString(FilterPromptStyle.Render("/ ") + m.filterText + "_\n")
+	}
+
 	output := RenderGraphFiltered(m.graph, m.showDone, m.showCancelled)
 	lines := strings.Split(output, "\n")
 
@@ -212,7 +216,6 @@ func (m graphModel) View() string {
 
 	visible := m.getVisibleNodes()
 
-	var sb strings.Builder
 	for i, line := range lines {
 		if i < len(visible) && i == m.cursor {
 			sb.WriteString("> " + line[2:] + "\n")
@@ -228,10 +231,6 @@ func (m graphModel) View() string {
 		status = append(status, helpStyle.Render("d: show done"))
 	}
 	footer := helpStyle.Render("j/k select - e open - / filter - ") + strings.Join(status, " - ") + helpStyle.Render(" - q quit")
-
-	if m.filterMode {
-		footer = FilterPromptStyle.Render("/ ") + m.filterText + "_"
-	}
 
 	return sb.String() + footer
 }
