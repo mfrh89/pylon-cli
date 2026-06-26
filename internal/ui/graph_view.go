@@ -19,6 +19,8 @@ type graphModel struct {
 	cursor        int
 	visibleNodes  []string
 	action        *graphAction
+	filterMode    bool
+	filterText    string
 }
 
 type graphAction struct {
@@ -44,6 +46,31 @@ func (m graphModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyMsg:
+		if m.filterMode {
+			switch msg.String() {
+			case "esc":
+				m.filterMode = false
+				m.filterText = ""
+				m.cursor = 0
+				m.visibleNodes = nil
+			case "backspace":
+				if len(m.filterText) > 0 {
+					m.filterText = m.filterText[:len(m.filterText)-1]
+					m.cursor = 0
+					m.visibleNodes = nil
+				}
+			case "enter":
+				m.filterMode = false
+			default:
+				if len(msg.String()) == 1 {
+					m.filterText += msg.String()
+					m.cursor = 0
+					m.visibleNodes = nil
+				}
+			}
+			return m, nil
+		}
+
 		switch msg.String() {
 		case "q", "esc", "ctrl+c":
 			return m, tea.Quit
@@ -80,6 +107,9 @@ func (m graphModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return m, tea.Quit
 				}
 			}
+		case "/":
+			m.filterMode = true
+			m.filterText = ""
 		}
 	}
 	return m, nil
@@ -89,7 +119,19 @@ func (m *graphModel) getVisibleNodes() []string {
 	if m.visibleNodes != nil {
 		return m.visibleNodes
 	}
-	m.visibleNodes = collectVisibleNodes(m.graph, m.showDone, m.showCancelled)
+	nodes := collectVisibleNodes(m.graph, m.showDone, m.showCancelled)
+	if m.filterText != "" {
+		lower := strings.ToLower(m.filterText)
+		var filtered []string
+		for _, id := range nodes {
+			node := findNode(m.graph, id)
+			if node != nil && strings.Contains(strings.ToLower(node.Label), lower) {
+				filtered = append(filtered, id)
+			}
+		}
+		nodes = filtered
+	}
+	m.visibleNodes = nodes
 	return m.visibleNodes
 }
 
@@ -185,7 +227,11 @@ func (m graphModel) View() string {
 	} else {
 		status = append(status, helpStyle.Render("d: show done"))
 	}
-	footer := helpStyle.Render("j/k select - e open - ") + strings.Join(status, " - ") + helpStyle.Render(" - q quit")
+	footer := helpStyle.Render("j/k select - e open - / filter - ") + strings.Join(status, " - ") + helpStyle.Render(" - q quit")
+
+	if m.filterMode {
+		footer = FilterPromptStyle.Render("/ ") + m.filterText + "_"
+	}
 
 	return sb.String() + footer
 }
