@@ -403,6 +403,8 @@ func openInEditor(path string) {
 		return
 	}
 
+	fmt.Print("\033[2J\033[H")
+
 	tty, err := os.Open("/dev/tty")
 	if err == nil {
 		defer tty.Close()
