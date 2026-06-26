@@ -79,6 +79,13 @@ func (m listModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			case "enter":
 				m.filterMode = false
+				if m.cursor < len(m.filtered) {
+					m.result = &RunListAction{
+						Action: "view",
+						Path:   m.filtered[m.cursor].Path,
+					}
+					return m, tea.Quit
+				}
 			default:
 				if len(msg.String()) == 1 {
 					m.filterText += msg.String()

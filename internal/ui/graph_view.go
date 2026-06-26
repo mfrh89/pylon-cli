@@ -59,6 +59,17 @@ func (m graphModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.cursor = 0
 					m.visibleNodes = nil
 				}
+			case "enter":
+				m.filterMode = false
+				visible := m.getVisibleNodes()
+				if m.cursor < len(visible) {
+					nodeID := visible[m.cursor]
+					node := findNode(m.graph, nodeID)
+					if node != nil && node.Path != "" {
+						m.action = &graphAction{action: "edit", path: node.Path}
+						return m, tea.Quit
+					}
+				}
 			default:
 				if len(msg.String()) == 1 {
 					m.filterText += msg.String()
