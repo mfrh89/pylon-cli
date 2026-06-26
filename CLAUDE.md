@@ -10,7 +10,7 @@
 
 ## Structure
 - `cmd/pylon/main.go` — entry point
-- `internal/cli/` — cobra commands (root, init, issues, prds, memory, graph, docs, projects)
+- `internal/cli/` — cobra commands (root, init, issues, prds, memory, graph, notes, projects)
 - `internal/model/` — domain models (project, issue, prd, memory, document, graph)
 - `internal/store/` — file-system readers (resolver, project/issue/prd/memory/document stores, graph builder)
 - `internal/scaffold/` — pylon init wizard, generator, templates

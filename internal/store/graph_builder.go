@@ -27,43 +27,92 @@ func (g *GraphBuilder) Build() (*model.GraphModel, error) {
 		})
 	}
 
+	prdFolderID := project.Key + "-prds"
+	issueFolderID := project.Key + "-issues"
+	memFolderID := project.Key + "-memory"
+
+	if project != nil {
+		graph.Nodes = append(graph.Nodes, model.GraphNode{
+			ID:    prdFolderID,
+			Label: "PRDs",
+			Type:  model.GraphNodePRD,
+		})
+		graph.Edges = append(graph.Edges, model.GraphEdge{
+			From:  project.Key,
+			To:    prdFolderID,
+			Label: "",
+		})
+
+		graph.Nodes = append(graph.Nodes, model.GraphNode{
+			ID:    issueFolderID,
+			Label: "Issues",
+			Type:  model.GraphNodeIssue,
+		})
+		graph.Edges = append(graph.Edges, model.GraphEdge{
+			From:  project.Key,
+			To:    issueFolderID,
+			Label: "",
+		})
+
+		graph.Nodes = append(graph.Nodes, model.GraphNode{
+			ID:    memFolderID,
+			Label: "Memory",
+			Type:  model.GraphNodeMemory,
+		})
+		graph.Edges = append(graph.Edges, model.GraphEdge{
+			From:  project.Key,
+			To:    memFolderID,
+			Label: "",
+		})
+	}
+
 	prdStore := NewPRDStore(g.RootPath)
 	prds, _ := prdStore.LoadAll()
 	for _, prd := range prds {
 		graph.Nodes = append(graph.Nodes, model.GraphNode{
-			ID:    prd.ID,
-			Label: prd.Title,
-			Type:  model.GraphNodePRD,
+			ID:     prd.ID,
+			Label:  prd.ID + " " + prd.Title,
+			Type:   model.GraphNodePRD,
+			Status: string(prd.Status),
+			Path:   prd.Path,
 		})
-		if project != nil {
-			graph.Edges = append(graph.Edges, model.GraphEdge{
-				From:  project.Key,
-				To:    prd.ID,
-				Label: "has",
-			})
-		}
+		graph.Edges = append(graph.Edges, model.GraphEdge{
+			From:  prdFolderID,
+			To:    prd.ID,
+			Label: "",
+		})
 	}
 
 	issueStore := NewIssueStore(g.RootPath)
 	issues, _ := issueStore.LoadAll(true)
+	issuesWithPRD := make(map[string]bool)
 	for _, iss := range issues {
 		graph.Nodes = append(graph.Nodes, model.GraphNode{
-			ID:    iss.ID,
-			Label: iss.Title,
-			Type:  model.GraphNodeIssue,
+			ID:     iss.ID,
+			Label:  iss.ID + " " + iss.Title,
+			Type:   model.GraphNodeIssue,
+			Status: string(iss.Status),
+			Path:   iss.Path,
 		})
 
 		if iss.PRD != "" {
+			issuesWithPRD[iss.ID] = true
 			graph.Edges = append(graph.Edges, model.GraphEdge{
 				From:  iss.PRD,
 				To:    iss.ID,
-				Label: "derives",
+				Label: "",
 			})
-		} else if project != nil {
+		}
+	}
+
+	standaloneIssues := make(map[string]bool)
+	for _, iss := range issues {
+		if !issuesWithPRD[iss.ID] {
+			standaloneIssues[iss.ID] = true
 			graph.Edges = append(graph.Edges, model.GraphEdge{
-				From:  project.Key,
+				From:  issueFolderID,
 				To:    iss.ID,
-				Label: "has",
+				Label: "",
 			})
 		}
 	}
@@ -71,39 +120,24 @@ func (g *GraphBuilder) Build() (*model.GraphModel, error) {
 	memStore := NewMemoryStore(g.RootPath)
 	memories, _ := memStore.LoadAll()
 	for _, mem := range memories {
-		memID := mem.Date + "-" + slug(mem.Title)
+		date := mem.Date
+		if len(date) > 10 {
+			date = date[:10]
+		}
+		memID := date + "-" + slug(mem.Title)
 		graph.Nodes = append(graph.Nodes, model.GraphNode{
-			ID:    memID,
-			Label: mem.Title,
-			Type:  model.GraphNodeMemory,
+			ID:     memID,
+			Label:  date + " " + mem.Title,
+			Type:   model.GraphNodeMemory,
+			Status: "",
+			Path:   mem.Path,
 		})
 
-		if project != nil {
-			graph.Edges = append(graph.Edges, model.GraphEdge{
-				From:  project.Key,
-				To:    memID,
-				Label: string(mem.Kind),
-			})
-		}
-
-		for _, iss := range issues {
-			if strings.Contains(strings.ToUpper(mem.Body), strings.ToUpper(iss.ID)) {
-				graph.Edges = append(graph.Edges, model.GraphEdge{
-					From:  memID,
-					To:    iss.ID,
-					Label: "references",
-				})
-			}
-		}
-		for _, prd := range prds {
-			if strings.Contains(strings.ToUpper(mem.Body), strings.ToUpper(prd.ID)) {
-				graph.Edges = append(graph.Edges, model.GraphEdge{
-					From:  memID,
-					To:    prd.ID,
-					Label: "references",
-				})
-			}
-		}
+		graph.Edges = append(graph.Edges, model.GraphEdge{
+			From:  memFolderID,
+			To:    memID,
+			Label: "",
+		})
 	}
 
 	return graph, nil

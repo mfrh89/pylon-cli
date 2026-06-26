@@ -86,9 +86,11 @@ const (
 )
 
 type GraphNode struct {
-	ID    string
-	Label string
-	Type  GraphNodeType
+	ID     string
+	Label  string
+	Type   GraphNodeType
+	Status string
+	Path   string
 }
 
 type GraphEdge struct {

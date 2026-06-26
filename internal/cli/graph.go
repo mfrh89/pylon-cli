@@ -33,7 +33,7 @@ var graphCmd = &cobra.Command{
 		case OutputPlain:
 			fmt.Println(ui.RenderGraph(graph))
 		default:
-			fmt.Println(ui.RenderGraph(graph))
+			ui.RunGraph(graph)
 		}
 	},
 }
