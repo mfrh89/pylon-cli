@@ -131,14 +131,19 @@ func (m listModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m listModel) View() string {
+	var sb strings.Builder
+
+	if m.filterMode {
+		sb.WriteString(FilterPromptStyle.Render("/ ") + m.filterText + "_\n")
+	}
+
 	if len(m.filtered) == 0 {
 		if m.filterMode {
-			return FilterPromptStyle.Render("/ ") + m.filterText + "_"
+			return sb.String()
 		}
 		return helpStyle.Render("No items found.")
 	}
 
-	var sb strings.Builder
 	visibleHeight := m.height - 3
 	if visibleHeight < 1 {
 		visibleHeight = 10
@@ -183,11 +188,7 @@ func (m listModel) View() string {
 	}
 
 	sb.WriteString("\n")
-	if m.filterMode {
-		sb.WriteString(FilterPromptStyle.Render("/ ") + m.filterText + "_")
-	} else {
-		sb.WriteString(helpStyle.Render("j/k navigate - enter view - e edit - / filter - a toggle all - q quit"))
-	}
+	sb.WriteString(helpStyle.Render("j/k navigate - enter view - e edit - / filter - a toggle all - q quit"))
 
 	return sb.String()
 }
